@@ -13,6 +13,10 @@ efibootmgr
 dosfstools
 mtools
 os-prober
+syslinux
+memtest86+
+edk2-ovmf
+edk2-shell
 
 # Filesystem tools
 btrfs-progs

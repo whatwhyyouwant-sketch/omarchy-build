@@ -17,16 +17,16 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Set up archiso build environment
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y archiso qemu-system-x86 ovmf
-
-      - name: Build ISO
-        run: |
-          cd omarchy-iso
-          sudo mkdir -p work out
-          sudo mkarchiso -v -w work -o out .
+      - name: Build ISO using Arch Linux container
+        uses: addnab/docker-run-action@v3
+        with:
+          image: archlinux:base-devel
+          options: --privileged --security-opt seccomp=unconfined
+          run: |
+            pacman -Sy --noconfirm archiso git base-devel
+            cd /github/workspace/omarchy-iso
+            mkdir -p work out
+            mkarchiso -v -w work -o out .
 
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4

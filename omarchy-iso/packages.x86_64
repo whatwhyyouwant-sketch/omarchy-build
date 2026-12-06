@@ -1,4 +1,4 @@
-# Omarchy ISO - Base packages for beautiful modern desktop
+# Omarchy ISO - Base packages for beautiful modern desktop (core/extra only)
 # Base system
 base
 linux
@@ -36,19 +36,14 @@ wireless_tools
 bluez
 bluez-utils
 bluez-tools
-blueberry
 
-# Graphics (Intel + AMD)
+# Graphics (Intel + AMD) - core/extra only
 mesa
 vulkan-radeon
 vulkan-intel
 libva-mesa-driver
-mesa-vdpau
 xf86-video-amdgpu
 xf86-video-intel
-lib32-mesa
-lib32-vulkan-radeon
-lib32-vulkan-intel
 
 # Wayland desktop (Sway + Wayfire)
 sway
@@ -73,10 +68,9 @@ libnotify
 qt5-wayland
 qt6-wayland
 
-# Beautiful apps
-brave-browser
+# Beautiful apps (core/extra only)
+chromium
 neovim
-zed
 mpv
 thunderbird
 abiword
@@ -99,18 +93,14 @@ python-pip
 nodejs
 npm
 rust
-cargo
 go
-docker
-docker-compose
 timeshift
 gparted
 bleachbit
 flatpak
 
-# Themes & fonts
+# Themes & fonts (core/extra only)
 papirus-icon-theme
-papirus-folders
 ttf-dejavu
 ttf-jetbrains-mono
 ttf-hack
@@ -118,7 +108,6 @@ noto-fonts
 noto-fonts-cjk
 noto-fonts-emoji
 fontconfig
-adw-gtk3
 
 # System utils
 brightnessctl
@@ -131,7 +120,6 @@ pipewire-alsa
 pipewire-jack
 wireplumber
 rtkit
-libpipewire02
 
 # Input
 libinput
@@ -158,7 +146,6 @@ lazydocker
 
 # Virtualization support (for VirtualBox guest additions)
 virtualbox-guest-utils
-virtualbox-guest-dkms
 spice-vdagent
 qemu-guest-agent
 

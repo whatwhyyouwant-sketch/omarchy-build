@@ -60,9 +60,7 @@ grim
 slurp
 wl-clipboard
 cliphist
-wlroots
 xdg-desktop-portal
-xdg-desktop-portal-wayland
 polkit-gnome
 libnotify
 qt5-wayland

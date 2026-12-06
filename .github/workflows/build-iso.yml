@@ -21,10 +21,10 @@ jobs:
         uses: addnab/docker-run-action@v3
         with:
           image: archlinux:base-devel
-          options: --privileged --security-opt seccomp=unconfined
+          options: --privileged --security-opt seccomp=unconfined -v ${{ github.workspace }}:/workspace
           run: |
             pacman -Sy --noconfirm archiso git base-devel
-            cd ${{ github.workspace }}/omarchy-iso
+            cd /workspace/omarchy-iso
             mkdir -p work out
             mkarchiso -v -w work -o out .
 

@@ -1,0 +1,2 @@
+# Omarchy live user sudo
+%wheel ALL=(ALL:ALL) NOPASSWD: ALL

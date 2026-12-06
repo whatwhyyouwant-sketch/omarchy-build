@@ -1,0 +1,154 @@
+#!/bin/bash
+# ══════════════════════════════════════════════════════════════
+#   OMARCHY INSTALLER - Runs when "Install to Disk" selected
+#   Beautiful guided installation with WiFi, Bluetooth, user setup
+# ══════════════════════════════════════════════════════════════
+
+set -euo pipefail
+
+# Colors
+readonly C_BG='#0d0d1a'
+readonly C_PRIMARY='#7b68ee'
+readonly C_ACCENT='#e94560'
+readonly C_TEXT='#eeecec'
+readonly C_MUTED='#6b6b8a'
+readonly C_SUCCESS='#4ade80'
+readonly C_ERROR='#f87171'
+
+log() { echo -e "\033[38;2;$(echo $C_PRIMARY | sed 's/#//' | sed 's/../0x& /g')m$1\033[0m"; }
+error() { echo -e "\033[38;2;$(echo $C_ERROR | sed 's/#//' | sed 's/../0x& /g')m$1\033[0m"; }
+success() { echo -e "\033[38;2;$(echo $C_SUCCESS | sed 's/#//' | sed 's/../0x& /g')m$1\033[0m"; }
+
+# Must be root
+[[ $EUID -ne 0 ]] && { error "Run as root"; exit 1; }
+
+# Check if already installed
+[[ -f /etc/omarchy-installed ]] && { error "Omarchy already installed"; exit 1; }
+
+clear
+echo ""
+echo "══════════════════════════════════════════════════════════════"
+echo "  OMARCHY INSTALLER"
+echo "══════════════════════════════════════════════════════════════"
+echo ""
+
+# Step 1: Select disk
+echo "Available disks:"
+lsblk -d -o NAME,SIZE,MODEL | grep -v loop
+echo ""
+read -p "Enter disk to install to (e.g., /dev/sda): " DISK
+[[ -b "$DISK" ]] || { error "Invalid disk"; exit 1; }
+
+echo ""
+echo "WARNING: This will ERASE ALL DATA on $DISK"
+read -p "Type 'YES' to confirm: " CONFIRM
+[[ "$CONFIRM" == "YES" ]] || { error "Cancelled"; exit 1; }
+
+# Step 2: Partition
+log "Partitioning $DISK..."
+parted -s "$DISK" mklabel gpt
+parted -s "$DISK" mkpart primary fat32 1MiB 513MiB
+parted -s "$DISK" set 1 esp on
+parted -s "$DISK" mkpart primary linux-swap 513MiB 4609MiB
+parted -s "$DISK" mkpart primary ext4 4609MiB 100%
+
+# Step 3: Filesystems
+log "Creating filesystems..."
+mkfs.fat -F32 "${DISK}1"
+mkswap "${DISK}2"
+mkfs.ext4 -F "${DISK}3"
+
+# Step 4: Mount
+log "Mounting filesystems..."
+mount "${DISK}3" /mnt
+mkdir -p /mnt/boot
+mount "${DISK}1" /mnt/boot
+swapon "${DISK}2"
+
+# Step 5: Install base system
+log "Installing base system..."
+pacstrap /mnt base linux linux-firmware intel-ucode amd-ucode \
+    base-devel networkmanager bluez bluez-utils \
+    sudo zsh git curl wget
+
+# Step 6: Generate fstab
+log "Generating fstab..."
+genfstab -U /mnt >> /mnt/etc/fstab
+
+# Step 7: Copy Omarchy configs
+log "Copying Omarchy configuration..."
+mkdir -p /mnt/etc/omarchy
+cp -r /etc/omarchy/skel /mnt/etc/omarchy/
+cp /usr/local/bin/omarchy-first-run /mnt/usr/local/bin/
+cp /usr/local/bin/omarchy-live-setup /mnt/usr/local/bin/
+
+# Step 8: Configure system
+log "Configuring system..."
+arch-chroot /mnt /bin/bash << 'CHROOT_EOF'
+    # Timezone
+    ln -sf /usr/share/zoneinfo/UTC /etc/localtime
+    hwclock --systohc
+
+    # Locale
+    echo "en_US.UTF-8 UTF-8" > /etc/locale.gen
+    locale-gen
+    echo "LANG=en_US.UTF-8" > /etc/locale.conf
+
+    # Hostname
+    echo "omarchy" > /etc/hostname
+
+    # Hosts
+    cat > /etc/hosts << 'EOF'
+127.0.0.1 localhost
+::1 localhost
+127.0.1.1 omarchy.localdomain omarchy
+EOF
+
+    # Root password
+    echo "root:omarchy" | chpasswd
+
+    # Enable services
+    systemctl enable NetworkManager bluetooth fstrim.timer
+
+    # Bootloader
+    grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=Omarchy
+    grub-mkconfig -o /boot/grub/grub.cfg
+
+    # Also install for BIOS
+    grub-install --target=i386-pc /dev/sda 2>/dev/null || true
+
+    # Create live user
+    useradd -m -G wheel,video,audio,storage,network,lp,scanner,power -s /bin/zsh omarchy
+    echo "omarchy:omarchy" | chpasswd
+
+    # Sudo
+    sed -i 's/^# %wheel ALL=(ALL:ALL) ALL/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers
+
+    # Copy skel to user
+    cp -r /etc/omarchy/skel/* /home/omarchy/.config/ 2>/dev/null || true
+    chown -R omarchy:omarchy /home/omarchy/.config
+
+    # Mark installed
+    touch /etc/omarchy-installed
+CHROOT_EOF
+
+# Step 9: Unmount
+log "Unmounting..."
+umount -R /mnt
+swapoff "${DISK}2"
+
+success ""
+success "══════════════════════════════════════════════════════════════"
+success "  INSTALLATION COMPLETE!"
+success "══════════════════════════════════════════════════════════════"
+success ""
+success "Remove the installation media and reboot."
+success ""
+success "First boot will launch the setup wizard for:"
+success "  • WiFi & Bluetooth configuration"
+success "  • User account customization"
+success "  • Theme & preference selection"
+success "  • Browser & editor choice"
+success ""
+read -p "Press Enter to reboot..."
+reboot

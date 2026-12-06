@@ -1,0 +1,42 @@
+/* Omarchy Rofi - Purple App Launcher */
+
+* {
+    bg: #1a1a2e;
+    bg-urgent: #e94560;
+    border: 2px #7b68ee;
+    text: #eeecec;
+    font: "JetBrains Mono 10";
+}
+
+window {
+    width: 30;
+    padding: 0;
+}
+
+mainbox {
+    orientation: horizontal;
+    spacing: 5;
+}
+
+inputbar {
+    padding: 5;
+}
+
+list {
+    columns: 1;
+    lines: 8;
+    scrollbar: false;
+}
+
+row {
+    padding: 2;
+}
+
+element {
+    padding: 2;
+}
+
+element.selected {
+    bg: #16213e;
+    border: 2px #7b68ee;
+}

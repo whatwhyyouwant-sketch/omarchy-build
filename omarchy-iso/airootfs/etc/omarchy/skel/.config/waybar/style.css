@@ -1,0 +1,326 @@
+/* ══════════════════════════════════════════════════════════════
+   OMARCHY WAYBAR - STUNNING DARK THEME
+   Rounded corners, beautiful gradients, smooth animations
+   ══════════════════════════════════════════════════════════════ */
+
+/* ============================================================
+   ROOT VARIABLES - OMARCHY PURPLE PALETTE
+   ============================================================ */
+* {
+    /* Core palette */
+    --bg: #0d0d1a;
+    --bg-elevated: #16162e;
+    --bg-hover: #1e1e3a;
+    --fg: #eeecec;
+    --fg-muted: #6b6b8a;
+
+    /* Purple accents */
+    --primary: #7b68ee;
+    --primary-light: #9370db;
+    --primary-dark: #5a4fc7;
+    --accent: #e94560;
+    --accent-light: #ff5555;
+
+    /* Semantic colors */
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --error: #f87171;
+    --info: #22d3ee;
+
+    /* Borders & shadows */
+    --border: #2a2a4a;
+    --border-light: #3a3a5a;
+    --shadow: #000000aa;
+    --shadow-strong: #000000cc;
+
+    /* Spacing & sizing */
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-lg: 16px;
+    --gap: 8px;
+    --pad-x: 16px;
+    --pad-y: 8px;
+    --bar-height: 36px;
+
+    /* Fonts */
+    --font-main: "JetBrains Mono", "Fira Code", monospace;
+    --font-size: 13px;
+    --font-weight: 500;
+
+    /* Transitions */
+    --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-slow: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================================
+   BASE BAR STYLING
+   ============================================================ */
+window#waybar {
+    background: linear-gradient(180deg, var(--bg) 0%, var(--bg-elevated) 100%);
+    border-bottom: 1px solid var(--border);
+    color: var(--fg);
+    font-family: var(--font-main);
+    font-size: var(--font-size);
+    font-weight: var(--font-weight);
+    min-height: var(--bar-height);
+}
+
+/* ============================================================
+   MODULE CONTAINERS
+   ============================================================ */
+#workspaces,
+#clock,
+#battery,
+#cpu,
+#memory,
+#network,
+#pulseaudio,
+#tray,
+#mode,
+#custom-* {
+    background: transparent;
+    padding: 0 var(--pad-x);
+    margin: var(--gap) 0;
+    min-height: calc(var(--bar-height) - 2 * var(--gap));
+}
+
+/* Module groups - left, center, right */
+#workspaces {
+    margin-left: var(--gap);
+    border-radius: var(--radius);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 20px var(--shadow), inset 0 1px 0 var(--border-light);
+}
+
+#clock {
+    margin-right: var(--gap);
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: var(--fg);
+    font-weight: 600;
+    box-shadow: 0 4px 20px var(--primary)40, inset 0 1px 0 var(--primary-light)30;
+    transition: var(--transition);
+}
+
+#clock:hover {
+    background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 24px var(--primary)50, inset 0 1px 0 var(--primary-light)40;
+}
+
+/* ============================================================
+   WORKSPACES
+   ============================================================ */
+#workspaces button {
+    background: transparent;
+    color: var(--fg-muted);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 4px 12px;
+    margin: 2px;
+    transition: var(--transition);
+    font-weight: 500;
+    min-width: 36px;
+}
+
+#workspaces button:hover {
+    background: var(--bg-hover);
+    color: var(--fg);
+    transform: scale(1.05);
+}
+
+#workspaces button.focused {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: var(--fg);
+    box-shadow: 0 2px 12px var(--primary)50, inset 0 1px 0 var(--primary-light)30;
+    font-weight: 600;
+}
+
+#workspaces button.urgent {
+    background: var(--accent);
+    color: var(--fg);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 var(--accent)80; }
+    50% { box-shadow: 0 0 0 8px var(--accent)00; }
+}
+
+/* ============================================================
+   SYSTEM MODULES - UNIFIED CARD STYLE
+   ============================================================ */
+#battery,
+#cpu,
+#memory,
+#network,
+#pulseaudio,
+#tray {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 2px 12px var(--shadow), inset 0 1px 0 var(--border-light);
+    transition: var(--transition);
+    margin-left: 4px;
+}
+
+#battery:hover,
+#cpu:hover,
+#memory:hover,
+#network:hover,
+#pulseaudio:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-light);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px var(--shadow-strong), inset 0 1px 0 var(--border-light);
+}
+
+/* Battery specific colors */
+#battery.charging {
+    color: var(--success);
+}
+
+#battery.critical:not(.charging) {
+    color: var(--error);
+    animation: battery-pulse 1s infinite;
+}
+
+@keyframes battery-pulse {
+    0%, 100% { background: var(--bg-elevated); }
+    50% { background: var(--error)20; }
+}
+
+/* Network */
+#network.disconnected {
+    color: var(--error);
+}
+
+#network.connected {
+    color: var(--success);
+}
+
+/* PulseAudio */
+#pulseaudio.muted {
+    color: var(--fg-muted);
+}
+
+/* ============================================================
+   MODE INDICATOR (resize, move, etc.)
+   ============================================================ */
+#mode {
+    background: linear-gradient(135deg, var(--accent) 0%, #c73659 100%);
+    color: var(--fg);
+    border-radius: var(--radius);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 20px var(--accent)50;
+    animation: mode-slide 0.3s ease-out;
+}
+
+@keyframes mode-slide {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+/* ============================================================
+   TRAY
+   ============================================================ */
+#tray {
+    margin-right: var(--gap);
+    padding: 0 12px;
+}
+
+#tray > .passive {
+    -gtk-icon-effect: dim;
+    opacity: 0.6;
+}
+
+#tray > .needs-attention {
+    -gtk-icon-effect: highlight;
+    background: var(--accent)30;
+    border-radius: var(--radius-sm);
+}
+
+/* ============================================================
+   TOOLTIPS - BEAUTIFUL HOVER INFO
+   ============================================================ */
+tooltip {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: 0 8px 32px var(--shadow-strong);
+    color: var(--fg);
+    font-size: 12px;
+}
+
+tooltip label {
+    color: var(--fg-muted);
+}
+
+tooltip decoration {
+    background: var(--primary);
+}
+
+/* ============================================================
+   CUSTOM MODULES (for first-run, updates, etc.)
+   ============================================================ */
+#custom-updates {
+    background: var(--warning)20;
+    color: var(--warning);
+    border: 1px solid var(--warning)40;
+    border-radius: var(--radius);
+    padding: 0 12px;
+    animation: update-bounce 2s infinite;
+}
+
+@keyframes update-bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2px); }
+}
+
+#custom-first-run {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+    color: var(--fg);
+    border-radius: var(--radius);
+    padding: 0 16px;
+    font-weight: 600;
+    animation: sparkle 3s infinite;
+}
+
+@keyframes sparkle {
+    0%, 100% { box-shadow: 0 0 0 0 var(--primary)60; }
+    50% { box-shadow: 0 0 20px 4px var(--primary)40; }
+}
+
+/* ============================================================
+   SCROLLBAR (for workspace overflow)
+   ============================================================ */
+scrollbar {
+    background: transparent;
+}
+
+scrollbar slider {
+    background: var(--primary)60;
+    border-radius: 4px;
+    min-width: 40px;
+    min-height: 40px;
+}
+
+scrollbar slider:hover {
+    background: var(--primary)80;
+}
+
+/* ============================================================
+   RESPONSIVE - HIDE ON SMALL SCREENS
+   ============================================================ */
+@media (max-width: 1024px) {
+    #cpu, #memory { display: none; }
+}
+
+@media (max-width: 768px) {
+    #battery, #network { display: none; }
+    #workspaces button { padding: 4px 8px; min-width: 28px; }
+}

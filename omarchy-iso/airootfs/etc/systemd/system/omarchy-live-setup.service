@@ -1,0 +1,13 @@
+[Unit]
+Description=Omarchy Live Setup
+After=network.target
+Before=display-manager.service
+ConditionPathExists=!/var/lib/omarchy-live-setup-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/omarchy-live-setup
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

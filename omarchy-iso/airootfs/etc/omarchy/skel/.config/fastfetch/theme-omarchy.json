@@ -1,0 +1,46 @@
+{
+    "color": {
+        "text": "#eeecec",
+        "title": "#7b68ee",
+        "underline": "#16213e"
+    },
+    "modules": [
+        "title",
+        "separator",
+        "os",
+        "host",
+        "kernel",
+        "uptime",
+        "packages",
+        "shell",
+        "display_server",
+        "wm",
+        "wm_theme",
+        "term",
+        "term_font",
+        "cpu",
+        "gpu",
+        "memory",
+        "disk",
+        "battery"
+    ],
+    "colors": {
+        "os": 0,
+        "os_icon": 1,
+        "host": 2,
+        "kernel": 3,
+        "uptime": 4,
+        "packages": 5,
+        "shell": 6,
+        "display_server": 7,
+        "wm": 8,
+        "wm_theme": 9,
+        "term": 10,
+        "term_font": 11,
+        "cpu": 12,
+        "gpu": 13,
+        "memory": 14,
+        "disk": 15,
+        "battery": 16
+    }
+}

@@ -1,0 +1,167 @@
+# Omarchy ISO - Base packages for beautiful modern desktop
+# Base system
+base
+linux
+linux-firmware
+linux-headers
+intel-ucode
+amd-ucode
+
+# Bootloader
+grub
+efibootmgr
+dosfstools
+mtools
+os-prober
+
+# Filesystem tools
+btrfs-progs
+dosfstools
+e2fsprogs
+f2fs-tools
+ntfs-3g
+xfsprogs
+
+# Network
+networkmanager
+network-manager-applet
+nm-connection-editor
+iwd
+wpa_supplicant
+wireless_tools
+bluez
+bluez-utils
+bluez-tools
+blueberry
+
+# Graphics (Intel + AMD)
+mesa
+vulkan-radeon
+vulkan-intel
+libva-mesa-driver
+mesa-vdpau
+xf86-video-amdgpu
+xf86-video-intel
+lib32-mesa
+lib32-vulkan-radeon
+lib32-vulkan-intel
+
+# Wayland desktop (Sway + Wayfire)
+sway
+wayfire
+wf-shell
+waybar
+alacritty
+swaybg
+swaylock
+swayidle
+wofi
+mako
+grim
+slurp
+wl-clipboard
+cliphist
+wlroots
+xdg-desktop-portal
+xdg-desktop-portal-wayland
+polkit-gnome
+libnotify
+qt5-wayland
+qt6-wayland
+
+# Beautiful apps
+brave-browser
+neovim
+zed
+mpv
+thunderbird
+abiword
+gnumeric
+zathura
+zathura-pdf-mupdf
+ranger
+bat
+fd
+eza
+fzf
+htop
+btop
+curl
+wget
+ripgrep
+git
+python
+python-pip
+nodejs
+npm
+rust
+cargo
+go
+docker
+docker-compose
+timeshift
+gparted
+bleachbit
+flatpak
+
+# Themes & fonts
+papirus-icon-theme
+papirus-folders
+ttf-dejavu
+ttf-jetbrains-mono
+ttf-hack
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+fontconfig
+adw-gtk3
+
+# System utils
+brightnessctl
+playerctl
+pavucontrol
+pamixer
+pipewire
+pipewire-pulse
+pipewire-alsa
+pipewire-jack
+wireplumber
+rtkit
+libpipewire02
+
+# Input
+libinput
+xorg-xinput
+xorg-xset
+
+# Archive
+ark
+file-roller
+p7zip
+unzip
+unrar
+tar
+gzip
+bzip2
+xz
+zstd
+
+# Development
+base-devel
+github-cli
+lazygit
+lazydocker
+
+# Virtualization support (for VirtualBox guest additions)
+virtualbox-guest-utils
+virtualbox-guest-dkms
+spice-vdagent
+qemu-guest-agent
+
+# Security
+ufw
+openssh
+sudo
+
+# Zsh
+zsh

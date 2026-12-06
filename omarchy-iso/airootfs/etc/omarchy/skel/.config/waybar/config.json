@@ -1,0 +1,70 @@
+{
+    "layer": "top",
+    "position": "top",
+    "height": 24,
+    "spacing": 4,
+    "font": "JetBrains Mono 9",
+    "background-color": "#1a1a2ee",
+    "color": "#eeecec",
+    "modules-left": [
+        "sway/workspaces"
+    ],
+    "modules-right": [
+        "sway/mode",
+        "cpu",
+        "memory",
+        "battery",
+        "network",
+        "pulseaudio",
+        "clock",
+        "tray"
+    ],
+    "sway/workspaces": {
+        "format": "{name}: {icon}",
+        "format-icons": {
+            "1": "I",
+            "2": "II",
+            "3": "III",
+            "4": "IV",
+            "default": "?"
+        }
+    },
+    "sway/mode": {
+        "format": "⬢ {}",
+        "background": "#7b68ee"
+    },
+    "cpu": {
+        "format": " CPU {usage:2.0f}% ",
+        "interval": 30,
+        "tooltip": false
+    },
+    "memory": {
+        "format": " RAM {used:2.0f}G ",
+        "interval": 30,
+        "tooltip": false
+    },
+    "battery": {
+        "format": "{icon} {capacity:2.0f}% ",
+        "full-at": 99,
+        "tooltip": false
+    },
+    "network": {
+        "interface": "wlp3s0",
+        "format-wifi": "W {essid} {signalStrength:2.0f}% ",
+        "format-ethernet": "E {ipaddr} ",
+        "format-disconnected": "-- ",
+        "interval": 30
+    },
+    "pulseaudio": {
+        "format": "VOL {volume}% ",
+        "interval": 30
+    },
+    "clock": {
+        "format": "{}",
+        "interval": 60,
+        "tooltip-format": "OMARCHY\n%a %d %B %Y"
+    },
+    "tray": {
+        "icon-size": 14
+    }
+}

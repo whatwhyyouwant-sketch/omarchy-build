@@ -1,0 +1,58 @@
+# Omarchy Alacritty - Purple Terminal
+
+[terminal]
+# history is set in [scrolling] below
+
+[window]
+opacity = 0.92
+
+[window.dimensions]
+columns = 80
+rows = 24
+
+[font]
+family = "JetBrains Mono"
+size = 12.0
+
+[scrolling]
+history = 50000
+
+[colors.primary]
+background = "#1a1a2e"
+foreground = "#eeecec"
+bright-black = "#7b68ee"
+dim-black = "#16213e"
+
+[colors.cursor]
+text = "#1a1a2e"
+cursor = "#e94560"
+
+[colors.selection]
+background = "#16213e"
+foreground = "#eeecec"
+
+[colors.normal]
+black = "#16213e"
+red = "#e94560"
+green = "#4ade80"
+yellow = "#fbbf24"
+blue = "#7b68ee"
+magenta = "#9370db"
+cyan = "#22d3ee"
+white = "#eeecec"
+
+[colors.bright]
+black = "#555555"
+red = "#ff5555"
+green = "#55ff55"
+yellow = "#ffff55"
+blue = "#7b68ee"
+magenta = "#ff55ff"
+cyan = "#55ffff"
+white = "#ffffff"
+
+[scrolling]
+history = 50000
+
+[environment]
+TERM = "alacritty"

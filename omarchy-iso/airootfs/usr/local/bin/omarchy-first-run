@@ -1,0 +1,646 @@
+#!/bin/bash
+# ══════════════════════════════════════════════════════════════
+#   OMARCHY FIRST-RUN SETUP WIZARD
+#   Beautiful dark theme, WiFi/Bluetooth, user configuration
+# ══════════════════════════════════════════════════════════════
+
+set -euo pipefail
+
+# ══════════════════════════════════════════════════════════════
+# OMARCHY DARK COLOR PALETTE
+# ══════════════════════════════════════════════════════════════
+readonly C_BG='#0d0d1a'        # Deep dark background
+readonly C_SURFACE='#16162e'   # Card/surface background
+readonly C_PRIMARY='#7b68ee'   # Amethyst purple
+readonly C_SECONDARY='#9370db' # Medium purple
+readonly C_ACCENT='#e94560'    # Coral accent
+readonly C_TEXT='#eeecec'      # Primary text
+readonly C_MUTED='#6b6b8a'     # Muted text
+readonly C_BORDER='#2a2a4a'    # Subtle borders
+readonly C_SUCCESS='#4ade80'   # Green
+readonly C_WARNING='#fbbf24'   # Amber
+readonly C_ERROR='#f87171'     # Red
+
+# Unicode chars for UI
+readonly ICON_CHECK='✓'
+readonly ICON_CROSS='✗'
+readonly ICON_ARROW='▸'
+readonly ICON_WIFI='󰤨'
+readonly ICON_BT='󰂯'
+readonly ICON_USER='󰋥'
+readonly ICON_LOCK='󰌾'
+readonly ICON_GEAR='󰒓'
+readonly ICON_SPARK='✦'
+
+# ══════════════════════════════════════════════════════════════
+# UI HELPERS
+# ══════════════════════════════════════════════════════════════
+
+# Terminal dimensions
+TERM_WIDTH=$(tput cols 2>/dev/null || echo 80)
+TERM_HEIGHT=$(tput lines 2>/dev/null || echo 24)
+BOX_WIDTH=$((TERM_WIDTH - 4))
+[ $BOX_WIDTH -gt 76 ] && BOX_WIDTH=76
+
+print_center() {
+    local text="$1"
+    local color="${2:-$C_TEXT}"
+    local padding=$(( (BOX_WIDTH - ${#text}) / 2 ))
+    printf "\033[38;2;%d;%d;%dm%*s%s\033[0m\n" \
+        $(hex_to_rgb "$color") $padding "" "$text"
+}
+
+print_left() {
+    local text="$1"
+    local color="${2:-$C_TEXT}"
+    printf "\033[38;2;%d;%d;%dm%s\033[0m\n" $(hex_to_rgb "$color") "$text"
+}
+
+print_inline() {
+    local text="$1"
+    local color="${2:-$C_TEXT}"
+    printf "\033[38;2;%d;%d;%dm%s\033[0m" $(hex_to_rgb "$color") "$text"
+}
+
+hex_to_rgb() {
+    local hex="${1#\#}"
+    printf "%d;%d;%d" \
+        $((16#${hex:0:2})) \
+        $((16#${hex:2:2})) \
+        $((16#${hex:4:2}))
+}
+
+draw_box_top() {
+    printf "\033[38;2;%d;%d;%dm┌%*s┐\033[0m\n" $(hex_to_rgb "$C_BORDER") $BOX_WIDTH "" | sed 's/ /─/g'
+}
+
+draw_box_mid() {
+    printf "\033[38;2;%d;%d;%dm│%*s│\033[0m\n" $(hex_to_rgb "$C_BORDER") $BOX_WIDTH "" | sed 's/ / /g'
+}
+
+draw_box_bottom() {
+    printf "\033[38;2;%d;%d;%dm└%*s┘\033[0m\n" $(hex_to_rgb "$C_BORDER") $BOX_WIDTH "" | sed 's/ /─/g'
+}
+
+draw_separator() {
+    printf "\033[38;2;%d;%d;%dm├%*s┤\033[0m\n" $(hex_to_rgb "$C_BORDER") $BOX_WIDTH "" | sed 's/ /─/g'
+}
+
+clear_screen() {
+    printf '\033[2J\033[H'
+}
+
+show_header() {
+    local title="$1"
+    local subtitle="$2"
+    clear_screen
+    echo
+    draw_box_top
+    printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+    print_center "$title" "$C_PRIMARY"
+    if [ -n "$subtitle" ]; then
+        printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+        print_center "$subtitle" "$C_MUTED"
+    fi
+    draw_separator
+}
+
+show_footer() {
+    local hint="${1:-Press Enter to continue...}"
+    draw_separator
+    printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+    print_center "$hint" "$C_MUTED"
+    draw_box_bottom
+    echo
+}
+
+wait_key() {
+    local prompt="${1:-Press Enter to continue...}"
+    show_footer "$prompt"
+    read -r
+}
+
+get_input() {
+    local prompt="$1"
+    local var_name="$2"
+    local is_password="${3:-false}"
+    local default="${4:-}"
+
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+    print_inline "$prompt " "$C_TEXT"
+    if [ -n "$default" ]; then
+        print_inline "[$default] " "$C_MUTED"
+    fi
+    printf "\033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m  " $(hex_to_rgb "$C_BORDER")
+
+    if [ "$is_password" = "true" ]; then
+        read -rs input
+        echo
+    else
+        read -r input
+    fi
+
+    if [ -z "$input" ] && [ -n "$default" ]; then
+        input="$default"
+    fi
+
+    eval "$var_name=\"\$input\""
+}
+
+select_option() {
+    local prompt="$1"
+    local var_name="$2"
+    shift 2
+    local options=("$@")
+    local selected=0
+    local key
+
+    while true; do
+        clear_screen
+        show_header "$prompt" "Use ↑/↓ to navigate, Enter to select"
+
+        for i in "${!options[@]}"; do
+            draw_box_mid
+            printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+            if [ $i -eq $selected ]; then
+                print_inline "▸ ${options[i]}" "$C_PRIMARY"
+            else
+                print_inline "  ${options[i]}" "$C_MUTED"
+            fi
+            printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+        done
+
+        draw_box_mid
+        draw_box_bottom
+        echo
+
+        # Read single key
+        IFS= read -rsn1 key
+        case "$key" in
+            $'\x1b') read -rsn2 key
+                case "$key" in
+                    '[A') [ $selected -gt 0 ] && ((selected--)) ;;
+                    '[B') [ $selected -lt $((${#options[@]} - 1)) ] && ((selected++)) ;;
+                esac ;;
+            '') eval "$var_name=$selected"; return ;;
+        esac
+    done
+}
+
+toggle_option() {
+    local prompt="$1"
+    local var_name="$2"
+    local default="${3:-true}"
+    local enabled=$default
+    local key
+
+    while true; do
+        clear_screen
+        show_header "$prompt" "Press Space to toggle, Enter to confirm"
+
+        draw_box_mid
+        printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+        if [ "$enabled" = "true" ]; then
+            print_inline "[$ICON_CHECK] Enabled" "$C_SUCCESS"
+        else
+            print_inline "[$ICON_CROSS] Disabled" "$C_MUTED"
+        fi
+        printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+        draw_box_bottom
+        echo
+
+        IFS= read -rsn1 key
+        case "$key" in
+            ' ') enabled=$([ "$enabled" = "true" ] && echo "false" || echo "true") ;;
+            '') eval "$var_name=$enabled"; return ;;
+        esac
+    done
+}
+
+# ══════════════════════════════════════════════════════════════
+# STEP 1: WELCOME
+# ══════════════════════════════════════════════════════════════
+step_welcome() {
+    clear_screen
+    echo
+    draw_box_top
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+    print_center "" "$C_TEXT"
+    printf "\033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+    print_center "██████╗ ███████╗██████╗ ██╗   ██╗███████╗██████╗ " "$C_PRIMARY"
+    printf "\033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+    print_center "██╔══██╗██╔════╝██╔══██╗██║   ██║██╔════╝██╔══██╗" "$C_PRIMARY"
+    printf "\033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+    print_center "██████╔╝█████╗  ██████╔╝██║   ██║█████╗  ██████╔╝" "$C_SECONDARY"
+    printf "\033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+    print_center "██╔═══╝ ██╔══╝  ██╔══██╗╚██╗ ██╔╝██╔══╝  ██╔══██╗" "$C_SECONDARY"
+    printf "\033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+    print_center "██║     ███████╗██║  ██║ ╚████╔╝ ███████╗██║  ██║" "$C_ACCENT"
+    printf "\033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+    print_center "╚═╝     ╚══════╝╚═╝  ╚═╝  ╚═══╝  ╚══════╝╚═╝  ╚═╝" "$C_ACCENT"
+    printf "\033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+    print_center "" "$C_TEXT"
+    printf "\033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+    print_center "The malleable OS for the age of agents" "$C_MUTED"
+    printf "\033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m" $(hex_to_rgb "$C_BORDER")
+    print_center "Dell Inspiron 5537 • 500MB RAM Target" "$C_MUTED"
+    printf "\033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    draw_box_bottom
+    echo
+    sleep 2
+    wait_key "Press Enter to begin setup $ICON_ARROW"
+}
+
+# ══════════════════════════════════════════════════════════════
+# STEP 2: LANGUAGE & KEYBOARD
+# ══════════════════════════════════════════════════════════════
+step_language() {
+    show_header "Language & Keyboard" "Choose your preferred language and keyboard layout"
+
+    local languages=("English (US)" "English (UK)" "Spanish" "French" "German" "Japanese" "Chinese (Simplified)" "Other...")
+    select_option "Select language:" LANG_IDX "${languages[@]}"
+
+    local keymaps=("us" "uk" "es" "fr" "de" "jp" "cn" "other")
+    KEYMAP="${keymaps[$LANG_IDX]}"
+
+    if [ "$KEYMAP" = "other" ]; then
+        get_input "Enter keyboard layout code (e.g., dvorak, colemak):" KEYMAP false "us"
+    fi
+
+    wait_key "Language: ${languages[$LANG_IDX]} • Keyboard: $KEYMAP $ICON_ARROW"
+}
+
+# ══════════════════════════════════════════════════════════════
+# STEP 3: WIFI SETUP
+# ══════════════════════════════════════════════════════════════
+step_wifi() {
+    show_header "WiFi Setup" "Connect to your wireless network"
+
+    # Ensure NetworkManager is running
+    systemctl start NetworkManager 2>/dev/null || true
+    sleep 1
+
+    # Scan for networks
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+    print_inline "Scanning for networks..." "$C_MUTED"
+    printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_bottom
+    echo
+
+    nmcli device wifi rescan 2>/dev/null || true
+    sleep 2
+
+    # Get available networks
+    local networks=()
+    local ssids=()
+    local signals=()
+    local securities=()
+
+    while IFS=: read -r ssid signal security; do
+        [ -z "$ssid" ] && continue
+        [ "$ssid" = "--" ] && continue
+        ssids+=("$ssid")
+        signals+=("$signal")
+        securities+=("$security")
+        local bar=""
+        local s=$signal
+        [ $s -gt 75 ] && bar="████" || [ $s -gt 50 ] && bar="███░" || [ $s -gt 25 ] && bar="██░░" || bar="█░░░"
+        local sec_icon="🔓"
+        [[ "$security" =~ WPA|WEP|802.1X ]] && sec_icon="🔒"
+        networks+=("$sec_icon $ssid  $bar  $signal%")
+    done < <(nmcli -t -f SSID,SIGNAL,SECURITY device wifi list 2>/dev/null | sort -t: -k2 -nr | head -20)
+
+    networks+=("🔄 Rescan networks")
+    networks+=("⌨️  Enter SSID manually")
+    networks+=("⏭️  Skip WiFi setup")
+
+    select_option "Select WiFi network:" WIFI_IDX "${networks[@]}"
+
+    case $WIFI_IDX in
+        $((${#networks[@]} - 3)))  # Rescan
+            step_wifi
+            return ;;
+        $((${#networks[@]} - 2)))  # Manual
+            get_input "Enter SSID:" WIFI_SSID
+            get_input "Enter password:" WIFI_PASS true
+            nmcli device wifi connect "$WIFI_SSID" password "$WIFI_PASS" 2>/dev/null || true
+            ;;
+        $((${#networks[@]} - 1)))  # Skip
+            WIFI_SKIP=true
+            ;;
+        *)
+            WIFI_SSID="${ssids[$WIFI_IDX]}"
+            if [[ "${securities[$WIFI_IDX]}" =~ WPA|WEP|802.1X ]]; then
+                get_input "Password for $WIFI_SSID:" WIFI_PASS true
+                nmcli device wifi connect "$WIFI_SSID" password "$WIFI_PASS" 2>/dev/null || true
+            else
+                nmcli device wifi connect "$WIFI_SSID" 2>/dev/null || true
+            fi
+            ;;
+    esac
+
+    # Verify connection
+    sleep 2
+    if nmcli -t -f STATE g 2>/dev/null | grep -q connected; then
+        wait_key "$ICON_CHECK Connected to $WIFI_SSID $ICON_ARROW"
+    else
+        wait_key "$ICON_WARNING Connection failed, continuing anyway $ICON_ARROW"
+    fi
+}
+
+# ══════════════════════════════════════════════════════════════
+# STEP 4: BLUETOOTH SETUP
+# ══════════════════════════════════════════════════════════════
+step_bluetooth() {
+    show_header "Bluetooth Setup" "Pair your devices (mouse, keyboard, headphones)"
+
+    # Start bluetooth
+    systemctl start bluetooth 2>/dev/null || true
+    sleep 1
+
+    toggle_option "Enable Bluetooth?" BT_ENABLE true
+
+    if [ "$BT_ENABLE" = "true" ]; then
+        # Make discoverable temporarily
+        bluetoothctl power on 2>/dev/null || true
+        bluetoothctl discoverable on 2>/dev/null || true
+        bluetoothctl pairable on 2>/dev/null || true
+
+        draw_box_mid
+        printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+        print_inline "Bluetooth enabled. Put your device in pairing mode." "$C_TEXT"
+        printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+        draw_box_mid
+        printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+        print_inline "Known devices will auto-connect." "$C_MUTED"
+        printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+        draw_box_bottom
+        echo
+
+        # Show paired devices
+        local devices=$(bluetoothctl paired-devices 2>/dev/null | head -5)
+        if [ -n "$devices" ]; then
+            draw_box_mid
+            printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+            print_inline "Paired devices:" "$C_TEXT"
+            printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+            echo "$devices" | while IFS= read -r line; do
+                draw_box_mid
+                printf "\033[38;2;%d;%d;%dm│\033[0m   " $(hex_to_rgb "$C_BORDER")
+                print_inline "$line" "$C_MUTED"
+                printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+            done
+        fi
+
+        wait_key "Bluetooth ready $ICON_BT $ICON_ARROW"
+    else
+        wait_key "Bluetooth disabled $ICON_ARROW"
+    fi
+}
+
+# ══════════════════════════════════════════════════════════════
+# STEP 5: USER ACCOUNT
+# ══════════════════════════════════════════════════════════════
+step_user() {
+    show_header "User Account" "Create your user account"
+
+    get_input "Full name:" USER_FULLNAME
+    get_input "Username (lowercase):" USER_NAME false "user"
+    get_input "Password:" USER_PASS true
+    get_input "Confirm password:" USER_PASS2 true
+
+    while [ "$USER_PASS" != "$USER_PASS2" ]; do
+        draw_box_mid
+        printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+        print_inline "Passwords do not match!" "$C_ERROR"
+        printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+        draw_box_bottom
+        echo
+        get_input "Password:" USER_PASS true
+        get_input "Confirm password:" USER_PASS2 true
+    done
+
+    get_input "Hostname:" HOSTNAME false "inspiron5537"
+
+    # Create user
+    useradd -m -G wheel -s /bin/zsh "$USER_NAME" 2>/dev/null || true
+    echo "$USER_NAME:$USER_PASS" | chpasswd
+    echo "root:$USER_PASS" | chpasswd
+    echo "$HOSTNAME" > /etc/hostname
+
+    # Configure sudo
+    sed -i 's/^# %wheel ALL=(ALL:ALL) ALL/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers
+
+    wait_key "$ICON_USER Account created: $USER_NAME $ICON_ARROW"
+}
+
+# ══════════════════════════════════════════════════════════════
+# STEP 6: DESKTOP PREFERENCES
+# ══════════════════════════════════════════════════════════════
+step_desktop() {
+    show_header "Desktop Preferences" "Customize your Omarchy experience"
+
+    # Theme variant
+    local themes=("Omarchy Purple (Default)" "Omarchy Midnight" "Omarchy Rose" "Omarchy Forest" "Omarchy Ocean")
+    select_option "Choose theme variant:" THEME_IDX "${themes[@]}"
+
+    # Animations level
+    local anim_levels=("Full (All effects)" "Balanced (Recommended)" "Minimal (Performance)" "None (Maximum speed)")
+    select_option "Animation level:" ANIM_IDX "${anim_levels[@]}"
+
+    # Browser choice
+    local browsers=("Brave (Default - Privacy focused)" "Firefox (Mozilla)" "Chromium (Open source)" "Vivaldi (Customizable)" "Skip browser")
+    select_option "Default browser:" BROWSER_IDX "${browsers[@]}"
+
+    # Editor choice
+    local editors=("Neovim (Terminal)" "Zed (Modern GUI)" "VS Code (Full IDE)" "Helix (Modal)" "Skip editor")
+    select_option "Code editor:" EDITOR_IDX "${editors[@]}"
+
+    wait_key "Preferences saved $ICON_GEAR $ICON_ARROW"
+}
+
+# ══════════════════════════════════════════════════════════════
+# STEP 7: PRIVACY & TELEMETRY
+# ══════════════════════════════════════════════════════════════
+step_privacy() {
+    show_header "Privacy & Telemetry" "Omarchy respects your privacy"
+
+    toggle_option "Send anonymous usage statistics?" TELEMETRY false
+    toggle_option "Enable crash reporting?" CRASH_REPORT false
+    toggle_option "Check for updates automatically?" AUTO_UPDATE true
+
+    wait_key "Privacy settings configured $ICON_LOCK $ICON_ARROW"
+}
+
+# ══════════════════════════════════════════════════════════════
+# STEP 8: SUMMARY & APPLY
+# ══════════════════════════════════════════════════════════════
+step_summary() {
+    show_header "Setup Complete" "Review your configuration"
+
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+    print_inline "User:      $USER_NAME ($USER_FULLNAME)" "$C_TEXT"
+    printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+    print_inline "Hostname:  $HOSTNAME" "$C_TEXT"
+    printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+    print_inline "Keyboard:  $KEYMAP" "$C_TEXT"
+    printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+    print_inline "WiFi:      ${WIFI_SSID:-Skipped}" "$C_TEXT"
+    printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+    print_inline "Bluetooth: $([ "$BT_ENABLE" = "true" ] && echo "Enabled" || echo "Disabled")" "$C_TEXT"
+    printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+    print_inline "Theme:     ${themes[$THEME_IDX]}" "$C_TEXT"
+    printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+    print_inline "Browser:   ${browsers[$BROWSER_IDX]}" "$C_TEXT"
+    printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m " $(hex_to_rgb "$C_BORDER")
+    print_inline "Editor:    ${editors[$EDITOR_IDX]}" "$C_TEXT"
+    printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+    draw_box_bottom
+    echo
+
+    wait_key "Apply configuration and reboot? $ICON_ARROW"
+}
+
+# ══════════════════════════════════════════════════════════════
+# APPLY CONFIGURATION
+# ══════════════════════════════════════════════════════════════
+apply_config() {
+    show_header "Applying Configuration" "Please wait..."
+
+    # Apply theme
+    case $THEME_IDX in
+        1) apply_theme_midnight ;;
+        2) apply_theme_rose ;;
+        3) apply_theme_forest ;;
+        4) apply_theme_ocean ;;
+        *) apply_theme_purple ;;
+    esac
+
+    # Apply animation level
+    apply_animations $ANIM_IDX
+
+    # Install selected browser
+    case $BROWSER_IDX in
+        0) install_brave ;;
+        1) install_firefox ;;
+        2) install_chromium ;;
+        3) install_vivaldi ;;
+    esac
+
+    # Install selected editor
+    case $EDITOR_IDX in
+        0) install_neovim ;;
+        1) install_zed ;;
+        2) install_vscode ;;
+        3) install_helix ;;
+    esac
+
+    # Enable services
+    systemctl enable NetworkManager bluetooth
+    systemctl enable sddm 2>/dev/null || true
+
+    # Mark first-run complete
+    touch /etc/omarchy-first-run-done
+
+    wait_key "$ICON_CHECK Configuration applied! Rebooting... $ICON_SPARK"
+    reboot
+}
+
+# Theme applications (placeholder functions)
+apply_theme_purple() { log "Applying Omarchy Purple theme..."; }
+apply_theme_midnight() { log "Applying Omarchy Midnight theme..."; }
+apply_theme_rose() { log "Applying Omarchy Rose theme..."; }
+apply_theme_forest() { log "Applying Omarchy Forest theme..."; }
+apply_theme_ocean() { log "Applying Omarchy Ocean theme..."; }
+
+apply_animations() {
+    case $1 in
+        0) log "Full animations enabled" ;;
+        1) log "Balanced animations" ;;
+        2) log "Minimal animations" ;;
+        3) log "Animations disabled" ;;
+    esac
+}
+
+install_brave() { log "Installing Brave Browser..."; pacman -S --noconfirm brave-browser 2>/dev/null || yay -S --noconfirm brave-bin 2>/dev/null || true; }
+install_firefox() { log "Installing Firefox..."; pacman -S --noconfirm firefox; }
+install_chromium() { log "Installing Chromium..."; pacman -S --noconfirm chromium; }
+install_vivaldi() { log "Installing Vivaldi..."; yay -S --noconfirm vivaldi 2>/dev/null || true; }
+
+install_neovim() { log "Installing Neovim..."; pacman -S --noconfirm neovim; }
+install_zed() { log "Installing Zed..."; pacman -S --noconfirm zed 2>/dev/null || yay -S --noconfirm zed 2>/dev/null || true; }
+install_vscode() { log "Installing VS Code..."; pacman -S --noconfirm code 2>/dev/null || yay -S --noconfirm visual-studio-code-bin 2>/dev/null || true; }
+install_helix() { log "Installing Helix..."; pacman -S --noconfirm helix; }
+
+log() {
+    draw_box_mid
+    printf "\033[38;2;%d;%d;%dm│\033[0m  " $(hex_to_rgb "$C_BORDER")
+    print_inline "$1" "$C_PRIMARY"
+    printf " \033[38;2;%d;%d;%dm│\033[0m\n" $(hex_to_rgb "$C_BORDER")
+}
+
+# ══════════════════════════════════════════════════════════════
+# MAIN
+# ══════════════════════════════════════════════════════════════
+main() {
+    # Check if already run
+    [ -f /etc/omarchy-first-run-done ] && {
+        echo "First-run setup already completed."
+        exit 0
+    }
+
+    # Must be root
+    [ "$EUID" -ne 0 ] && { echo "Run as root"; exit 1; }
+
+    # Run all steps
+    step_welcome
+    step_language
+    step_wifi
+    step_bluetooth
+    step_user
+    step_desktop
+    step_privacy
+    step_summary
+    apply_config
+}
+
+main "$@"

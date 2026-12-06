@@ -1,0 +1,14 @@
+NAME="Omarchy Linux"
+PRETTY_NAME="Omarchy Linux"
+ID=omarchy
+ID_LIKE=arch
+BUILD_ID=$(date +%Y%m%d)
+VERSION="$(date +%Y.%m)"
+VERSION_ID="$(date +%Y.%m)"
+VERSION_CODENAME="omarchy"
+HOME_URL="https://omarchy.org/"
+DOCUMENTATION_URL="https://omarchy.org/manual/"
+SUPPORT_URL="https://github.com/omarchy/omarchy/issues/"
+BUG_REPORT_URL="https://github.com/omarchy/omarchy/issues/"
+LOGO=omarchy
+ANSI_COLOR="38;5;99"

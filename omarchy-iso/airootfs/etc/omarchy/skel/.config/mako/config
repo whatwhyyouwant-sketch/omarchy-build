@@ -1,0 +1,11 @@
+# Omarchy Mako - Purple Notifications
+
+anchor=top-right
+background=#1a1a2e
+border-color=#7b68ee
+border-width=1
+text-color=#eeecec
+default-action=close
+timeout=2
+width=320
+font=JetBrains Mono 9

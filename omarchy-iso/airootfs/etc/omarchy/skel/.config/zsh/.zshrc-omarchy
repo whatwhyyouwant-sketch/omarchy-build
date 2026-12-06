@@ -1,0 +1,168 @@
+# ═══════════════════════════════════════════
+#   OMARCHY ZSH CONFIGURATION
+#   Purple-themed, optimized for 500MB RAM
+# ═══════════════════════════════════════════
+
+# Oh My Zsh
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME="agnoster"
+
+# Plugins (lightweight)
+plugins=(
+    git
+    zsh-autosuggestions
+    zsh-syntax-highlighting
+    zsh-completions
+    extract
+    fzf
+    sudo
+    colored-man-pages
+)
+
+source $ZSH/oh-my-zsh.sh
+
+# ═══════════════════════════════════════════
+#   OMARCHY ALIASES & SHORTCUTS
+# ═══════════════════════════════════════════
+
+# Navigation
+alias ..="cd .."
+alias ...="cd ../.."
+alias ....="cd ../../.."
+alias ~="cd ~"
+
+# Modern replacements
+alias ls="eza --icons --group-directories-first"
+alias ll="eza -la --icons --group-directories-first --git"
+alias lt="eza --tree --level=2 --icons"
+alias cat="bat --style=plain"
+alias grep="rg"
+alias find="fd"
+alias du="dust"
+alias top="btop"
+
+# System
+alias df="df -h"
+alias free="free -h"
+alias ps="procs"
+alias update="sudo pacman -Syu && yay -Syyu 2>/dev/null || sudo pacman -Syu"
+alias cleanup="sudo pacman -Sc && yay -Sc 2>/dev/null"
+
+# Git
+alias g="git"
+alias gs="git status"
+alias ga="git add"
+alias gc="git commit"
+alias gp="git push"
+alias gl="git log --oneline -10"
+alias gd="git diff"
+
+# Omarchy
+alias omarchy="fastfetch --config ~/.config/fastfetch/theme-omarchy.json"
+alias omarchy-status="/usr/local/bin/omarchy-status"
+
+# Quick apps
+alias v="nvim"
+alias nv="nvim"
+alias r="ranger"
+alias fm="ranger"
+alias term="alacritty"
+
+# Network
+alias myip="curl -s ifconfig.me"
+alias ports="ss -tulwn"
+
+# ═══════════════════════════════════════════
+#   HISTORY & BEHAVIOR
+# ═══════════════════════════════════════════
+
+HISTSIZE=10000
+SAVEHIST=10000
+setopt HIST_IGNORE_ALL_DUPS
+setopt HIST_SAVE_NO_DUPS
+setopt HIST_FIND_NO_DUPS
+setopt SHARE_HISTORY
+setopt APPEND_HISTORY
+
+# ═══════════════════════════════════════════
+#   EDITORS & TOOLS
+# ═══════════════════════════════════════════
+
+export EDITOR="nvim"
+export VISUAL="nvim"
+export PAGER="bat"
+export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+
+# ═══════════════════════════════════════════
+#   NODE / PYTHON / GO / RUST
+# ═══════════════════════════════════════════
+
+# NVM
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+# pnpm
+export PNPM_HOME="$HOME/.local/share/pnpm"
+export PATH="$PNPM_HOME:$PATH"
+
+# Go
+export GOPATH="$HOME/go"
+export PATH="$GOPATH/bin:$PATH"
+
+# Cargo (Rust)
+export PATH="$HOME/.cargo/bin:$PATH"
+
+# ═══════════════════════════════════════════
+#   FLATPAK / WAYLAND
+# ═══════════════════════════════════════════
+
+export XDG_DATA_DIRS="$XDG_DATA_DIRS:/var/lib/flatpak/exports/share"
+export MOZ_ENABLE_WAYLAND=1
+export SDL_VIDEODRIVER=wayland
+
+# ═══════════════════════════════════════════
+#   AGNOSTER THEME OVERRIDE (PURPLE)
+# ═══════════════════════════════════════════
+
+# Force purple accents in agnoster
+AGNOSTER_DIR_FOREGROUND="#eeecec"
+AGNOSTER_DIR_BACKGROUND="#16213e"
+AGNOSTER_GIT_FOREGROUND="#7b68ee"
+AGNOSTER_ROOT_BACKGROUND="#e94560"
+
+# Prompt char
+PROMPT_SYMBOL="❯"
+
+# ═══════════════════════════════════════════
+#   FZF CONFIGURATION
+# ═══════════════════════════════════════════
+
+export FZF_DEFAULT_COMMAND="fd --type f --hidden --follow --exclude .git"
+export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+export FZF_ALT_C_COMMAND="fd --type d --hidden --follow --exclude .git"
+
+export FZF_DEFAULT_OPTS="
+    --height 40%
+    --layout=reverse
+    --border
+    --color=fg:#eeecec,bg:#1a1a2e,hl:#7b68ee
+    --color=fg+:#eeecec,bg+:#16213e,hl+:#e94560
+    --color=info:#9370db,prompt:#e94560,pointer:#7b68ee
+    --color=marker:#4ade80,spinner:#7b68ee,header:#16213e
+"
+
+# ═══════════════════════════════════════════
+#   COMPLETION
+# ═══════════════════════════════════════════
+
+autoload -Uz compinit && compinit
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+
+# ═══════════════════════════════════════════
+#   OMARCHY WELCOME
+# ═══════════════════════════════════════════
+
+if command -v fastfetch &>/dev/null; then
+    fastfetch --config ~/.config/fastfetch/theme-omarchy.json
+fi

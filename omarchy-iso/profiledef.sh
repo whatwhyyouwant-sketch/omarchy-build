@@ -17,9 +17,5 @@ airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '15' '-b' '1M'
 file_permissions=(
     ["/etc/shadow"]="0:0:400"
     ["/etc/gshadow"]="0:0:400"
-    ["/etc/sudoers"]="0:0:440"
-    ["/root/.ssh"]="0:0:700"
-    ["/root/.ssh/authorized_keys"]="0:0:600"
-    ["/etc/polkit-1/rules.d"]="0:0:750"
     ["/usr/local/bin/omarchy-first-run"]="0:0:755"
 )

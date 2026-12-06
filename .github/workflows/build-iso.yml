@@ -24,7 +24,7 @@ jobs:
           options: --privileged --security-opt seccomp=unconfined
           run: |
             pacman -Sy --noconfirm archiso git base-devel
-            cd /github/workspace/omarchy-iso
+            cd ${{ github.workspace }}/omarchy-iso
             mkdir -p work out
             mkarchiso -v -w work -o out .
 
